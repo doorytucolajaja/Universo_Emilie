@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <title>Universo para Emilie ✨</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    body {
+      background: radial-gradient(circle at center, #0a081d 0%, #020207 100%);
+      color: #fff;
+      font-family: 'Segoe UI', -apple-system, Roboto, sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      touch-action: none;
+    }
+
+    .hud {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(14, 10, 34, 0.72);
+      border: 1px solid rgba(255, 215, 120, 0.25);
+      backdrop-filter: blur(8px);
+      padding: 9px 18px;
+      border-radius: 22px;
+      text-align: center;
+      max-width: 92%;
+      z-index: 10;
+      pointer-events: none;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.55);
+    }
+
+    .hud h1 {
+      font-size: 0.98rem;
+      font-weight: 600;
+      color: #ffe066;
+      text-shadow: 0 0 10px rgba(255, 190, 40, 0.6);
+      margin-bottom: 2px;
+    }
+
+    .hud p {
+      font-size: 0.74rem;
+      color: #d7cff5;
+    }
+
+    .pop-card {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(28px);
+      background: linear-gradient(135deg, rgba(22, 12, 48, 0.92), rgba(42, 18, 68, 0.92));
+      border: 1px solid rgba(255, 220, 110, 0.55);
+      box-shadow: 0 0 28px rgba(255, 190, 90, 0.35);
+      padding: 14px 22px;
+      border-radius: 16px;
+      text-align: center;
+      min-width: 240px;
+      max-width: 86%;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 15;
+    }
+
+    .pop-card.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+
+    .pop-card h2 {
+      font-size: 1.3rem;
+      color: #fff3b0;
+      text-shadow: 0 0 12px rgba(255, 210, 70, 0.75);
+      margin-bottom: 4px;
+    }
+
+    .pop-card p {
+      font-size: 0.85rem;
+      color: #f4ebff;
+    }
+
+    .star-label {
+      font-family: 'Segoe UI', -apple-system, Roboto, sans-serif;
+      font-weight: 700;
+      white-space: nowrap;
+      pointer-events: none;
+      text-shadow: 0 0 5px #000, 0 0 10px rgba(0, 0, 0, 0.9);
+      font-size: 6px;
+      opacity: 0.9;
+      transition: opacity 0.2s;
+    }
+
+    .star-label.sun-label {
+      font-size: 26px;
+      color: #fff2a6;
+      font-weight: 800;
+      text-shadow:
+        0 0 12px #ffae00,
+        0 0 26px #ff5500,
+        0 0 42px rgba(255, 170, 0, 0.85),
+        0 0 6px #000;
+      animation: sunPulse 2.8s infinite ease-in-out;
+    }
+
+    @keyframes sunPulse {
+      0%, 100% {
+        transform: scale(1);
+        text-shadow: 0 0 12px #ffae00, 0 0 26px #ff5500, 0 0 42px rgba(255, 170, 0, 0.8), 0 0 6px #000;
+      }
+      50% {
+        transform: scale(1.06);
+        text-shadow: 0 0 18px #ffd000, 0 0 36px #ff6600, 0 0 58px rgba(255, 200, 40, 1), 0 0 8px #000;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="hud">
+    <h1>El Universo de Emilie ✨</h1>
+    <p>Un dedo para girar • Dos dedos para zoom • Toca una estrella</p>
+  </div>
+
+  <div class="pop-card" id="popCard">
+    <h2 id="starWord"></h2>
+    <p id="starMessage">Cada estrella tiene un brillo especial por ti.</p>
+  </div>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+    import { CSS2DRenderer, CSS2DObject } from "three/addons/renderers/CSS2DRenderer.js";
+
+    const popCard = document.getElementById("popCard");
+    const starWord = document.getElementById("starWord");
+
+    // 180 palabras bonitas y elogios SIN REPETIR
+    const uniqueWords = [
+      "Puta", "Puta", "Maravillosa", "Perra", "Radiante", "Valiosa", "Encantadora",
+      "Increíble", "Auténtica", "Fascinante", "Generosa", "Dawn", "Mágica", "Fuerte",
+      "Tía Paola", "Zorrita", "Migajera", "Inolvidable", "Pura", "Dulce", "Valiente", "Regalada",
+      "Racista", "Omosexual", "Cálida", "Loquita", "Sonriente", "Tierna", "Admirable",
+      "Racista", "Cute", "Única", "Luminosa", "Creativa", "Amable", "Bella",
+      "Migajera", "MiCelularVaAExplotar", "Invaluable", "Optimista", "Resplandeciente", "Vibrante", "Diske Fiel",
+      "Carismática", "Elegante", "Racista", "Zorrita", "XD", "Serena", "Calientexd",
+      "Preciosa", "Peruana", "Entusiasta", "Genial", "Adorable", "Excepcional", "Fabulosa",
+      "HumpaLumpa", "Espléndida", "No sé", "Sincera", "Cautivadora", "Graciosa", "Alegre",
+      "Corazón de pollo", "Delicada", "Imparable", "Honesta", "Leal", "Sutil", "Divina",
+      "TengoHambre ", "Compasiva", "Sofisticada", "Radiante de paz", "Llena de vida", "Incomparable",
+      "Pendejita", "Estupenda", "Iluminada", "Cariñosa", "Sensible", "Ingeniosa", "Llorona",
+      "Corazón de oro", "Alma noble", "Risa contagiosa", "Mirada dulce", "Paso firme", "Voz serena",
+      "Happy", "Gran amiga", "Ternura infinita", "Fuerza interior", "Luz propia", "Encanto puro",
+      "Mamonsita", "Sabia", "Alegre espíritu", "Grata presencia", "Nobleza pura", "Calidez",
+      "Pendeja", "Claridad", "Firmeza", "Dicha", "Gratitud", "Honradez", "Paciencia",
+      "Peruana", "Gay", "Espontánea", "Radiancia", "Elegancia", "Pasión", "Entusiasmo",
+      "Gay", "Gay otra vez ", "Valentía", "Generosidad", "Simpatía", "Afecto", "Serenidad",
+      "Plenitud", "Maravilla", "TeGustaElPene", "Tesoro", "Estrella guía", "Brillo eterno",
+      "Destello", "Alba", "brrrr", "Prudencia", "Cordialidad", "Racista",
+      "Amabilidad", "Franqueza", "Lealtad", "Solidaridad", "Empatía", "Ternura", "Dulce alma",
+      "Anuel", "Luz de día", "Bonita x999", "Destino bonito", "Recuerdo feliz", "Golosaxd",
+      "Sonrisa sincera", "Chispa única", "Belleza interior", "Belleza real", "Encanto natural",
+      "Alma libre", "Sueño cumplido", "Paz interior", "Calma", "Confianza", "Respeto",
+      "Admiración", "gaaaaayyyy", "Frescura real", "Estilo propio", "Brillo suave", "Esencia pura",
+      "Aura bonita", "Cielo claro", "Horizonte", "Amanecer", "Melodía", "Poesía", "Armonía total",
+      , "Regalo", "Sorpresa buena", "Fuerza serena", "Coraje", "Noble espíritu"
+    ];
+
+    const scene = new THREE.Scene();
+
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 2200);
+    camera.position.set(0, 28, 155);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.75));
+    document.body.appendChild(renderer.domElement);
+
+    const labelRenderer = new CSS2DRenderer();
+    labelRenderer.setSize(window.innerWidth, window.innerHeight);
+    labelRenderer.domElement.style.position = "absolute";
+    labelRenderer.domElement.style.top = "0px";
+    labelRenderer.domElement.style.pointerEvents = "none";
+    document.body.appendChild(labelRenderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.055;
+    controls.minDistance = 24;
+    controls.maxDistance = 520;
+
+    // Textura de luz suave (halo) generada una sola vez en memoria
+    function createGlowTexture(size = 128) {
+      const c = document.createElement("canvas");
+      c.width = size;
+      c.height = size;
+      const g = c.getContext("2d");
+      const half = size / 2;
+      const grad = g.createRadialGradient(half, half, 0, half, half, half);
+      grad.addColorStop(0.0, "rgba(255, 255, 255, 1)");
+      grad.addColorStop(0.22, "rgba(255, 255, 255, 0.75)");
+      grad.addColorStop(0.55, "rgba(255, 255, 255, 0.22)");
+      grad.addColorStop(1.0, "rgba(255, 255, 255, 0)");
+      g.fillStyle = grad;
+      g.fillRect(0, 0, size, size);
+      return new THREE.CanvasTexture(c);
+    }
+
+    const glowTexture = createGlowTexture(128);
+
+    // Iluminación intensa desde el Sol
+    const ambientLight = new THREE.AmbientLight(0x2a2448, 0.65);
+    scene.add(ambientLight);
+
+    const sunLight = new THREE.PointLight(0xffdf85, 6.5, 900, 0.35);
+    scene.add(sunLight);
+
+    // --- SOL CENTRAL CON LUZ INTENSA ---
+    const sunGeo = new THREE.SphereGeometry(14, 32, 32);
+    const sunMat = new THREE.MeshBasicMaterial({ color: 0xffe047 });
+    const sun = new THREE.Mesh(sunGeo, sunMat);
+    scene.add(sun);
+
+    const sunInnerGlowMat = new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: 0xffb700,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const sunInnerGlow = new THREE.Sprite(sunInnerGlowMat);
+    sunInnerGlow.scale.set(62, 62, 1);
+    sun.add(sunInnerGlow);
+
+    const sunOuterGlowMat = new THREE.SpriteMaterial({
+      map: glowTexture,
+      color: 0xff5e00,
+      transparent: true,
+      opacity: 0.65,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    });
+    const sunOuterGlow = new THREE.Sprite(sunOuterGlowMat);
+    sunOuterGlow.scale.set(115, 115, 1);
+    sun.add(sunOuterGlow);
+
+    const sunDiv = document.createElement("div");
+    sunDiv.className = "star-label sun-label";
+    sunDiv.innerHTML = "🌞 Feliz cumpleaños Emilie ✨";
+    const sunLabel = new CSS2DObject(sunDiv);
+    sunLabel.position.set(0, 24, 0);
+    sun.add(sunLabel);
+
+    // --- ESTRELLAS DE COLORES CON EFECTO DE LUZ (CANTIDAD MODERADA PARA MÓVIL) ---
+    const starCount = 850;
+    const starGroup = new THREE.Group();
+    scene.add(starGroup);
+
+    const starColors = [
+      0xff77d4, // Rosa
+      0x5ce1ff, // Celeste
+      0xffc947, // Dorado
+      0xb28dff, // Violeta
+      0x5cffb0, // Menta
+      0xff7b6b, // Coral
+      0xffffff, // Blanco
+      0xffe97d  // Amarillo suave
+    ];
+
+    const starGeo = new THREE.SphereGeometry(0.85, 8, 8);
+    const clickableStars = [];
+    const starGlows = [];
+
+    // Elegimos índices repartidos para colocar palabras ÚNICAS (sin repetir ninguna)
+    const labeledIndices = new Set();
+    const totalLabels = Math.min(uniqueWords.length, starCount);
+    const step = Math.floor(starCount / totalLabels);
+    for (let k = 0; k < totalLabels; k++) {
+      labeledIndices.add(k * step);
+    }
+
+    let wordCursor = 0;
+
+    for (let i = 0; i < starCount; i++) {
+      const u = Math.random();
+      const v = Math.random();
+      const theta = u * 2.0 * Math.PI;
+      const phi = Math.acos(2.0 * v - 1.0);
+      const distance = 58 + Math.random() * 390;
+
+      const x = distance * Math.sin(phi) * Math.cos(theta);
+      const y = distance * Math.sin(phi) * Math.sin(theta);
+      const z = distance * Math.cos(phi);
+
+      const colorHex = starColors[i % starColors.length];
+      const starMat = new THREE.MeshBasicMaterial({ color: colorHex });
+      const starMesh = new THREE.Mesh(starGeo, starMat);
+      starMesh.position.set(x, y, z);
+
+      // Efecto de luz (halo suave) en cada estrella
+      const spriteMat = new THREE.SpriteMaterial({
+        map: glowTexture,
+        color: colorHex,
+        transparent: true,
+        opacity: 0.72,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const glowSprite = new THREE.Sprite(spriteMat);
+      const glowSize = 4.2 + Math.random() * 2.5;
+      glowSprite.scale.set(glowSize, glowSize, 1);
+      starMesh.add(glowSprite);
+      starGlows.push({ sprite: glowSprite, baseScale: glowSize, phase: Math.random() * Math.PI * 2 });
+
+      let assignedWord = null;
+      if (labeledIndices.has(i) && wordCursor < uniqueWords.length) {
+        assignedWord = uniqueWords[wordCursor++];
+        const textDiv = document.createElement("div");
+        textDiv.className = "star-label";
+        textDiv.style.color = `#${colorHex.toString(16).padStart(6, "0")}`;
+        textDiv.textContent = assignedWord;
+
+        const label = new CSS2DObject(textDiv);
+        label.position.set(0, 1.9, 0);
+        starMesh.add(label);
+      }
+
+      starMesh.userData = {
+        word: assignedWord || "Brillo en tu honor",
+        hasUniqueWord: Boolean(assignedWord)
+      };
+
+      starGroup.add(starMesh);
+      clickableStars.push(starMesh);
+    }
+
+    // Escala de textos al acercar o alejar la cámara
+    function updateTextScaling() {
+      const dist = camera.position.length();
+      const labels = document.querySelectorAll(".star-label:not(.sun-label)");
+      const fontSize = Math.max(4.5, Math.min(11, (220 / dist) * 5.2));
+      const opacity = dist > 320 ? "0.42" : dist < 95 ? "1" : "0.9";
+
+      labels.forEach((label) => {
+        label.style.fontSize = `${fontSize.toFixed(1)}px`;
+        label.style.opacity = opacity;
+      });
+    }
+
+    // Detección de toque / clic
+    const raycaster = new THREE.Raycaster();
+    const pointer = new THREE.Vector2();
+    let touchStartTime = 0;
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let hideCardTimer = null;
+
+    window.addEventListener("pointerdown", (e) => {
+      touchStartTime = Date.now();
+      touchStartX = e.clientX;
+      touchStartY = e.clientY;
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      const duration = Date.now() - touchStartTime;
+      const dist = Math.hypot(e.clientX - touchStartX, e.clientY - touchStartY);
+
+      if (duration < 320 && dist < 12) {
+        pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+        pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+        raycaster.setFromCamera(pointer, camera);
+        raycaster.params.Mesh.threshold = 2.0;
+
+        const hits = raycaster.intersectObjects(clickableStars, false);
+        if (hits.length > 0) {
+          const clickedStar = hits[0].object;
+          starWord.textContent = `✨ ${clickedStar.userData.word} ✨`;
+          popCard.classList.add("show");
+
+          const originalColor = clickedStar.material.color.getHex();
+          clickedStar.material.color.setHex(0xffffff);
+          setTimeout(() => {
+            clickedStar.material.color.setHex(originalColor);
+          }, 420);
+
+          clearTimeout(hideCardTimer);
+          hideCardTimer = setTimeout(() => {
+            popCard.classList.remove("show");
+          }, 4000);
+        } else {
+          popCard.classList.remove("show");
+        }
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      labelRenderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      starGroup.rotation.y = t * 0.014;
+      starGroup.rotation.x = Math.sin(t * 0.005) * 0.04;
+
+      sun.rotation.y = t * 0.05;
+      const sunPulse = 1 + Math.sin(t * 2.4) * 0.07;
+      sunInnerGlow.scale.set(62 * sunPulse, 62 * sunPulse, 1);
+      sunOuterGlow.scale.set(115 * sunPulse, 115 * sunPulse, 1);
+
+      for (let i = 0; i < starGlows.length; i++) {
+        const g = starGlows[i];
+        const flicker = 0.85 + Math.sin(t * 3 + g.phase) * 0.25;
+        const s = g.baseScale * flicker;
+        g.sprite.scale.set(s, s, 1);
+      }
+
+      controls.update();
+      updateTextScaling();
+
+      renderer.render(scene, camera);
+      labelRenderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
